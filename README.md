@@ -8,7 +8,7 @@
 
 - **Institution:** Digital University Kerala (MTech AI / MSc AI)
 - **Course:** M4010104 / M4020104 — Programming in Python | **Instructor:** Dr. Sunil TT
-- **Dataset:** Heart Failure Clinical Records Dataset on Kaggle (https://www.kaggle.com/datasets/fedesor
+- **Dataset:** Heart Failure Clinical Records Dataset on Kaggle (https://www.kaggle.com/datasets/fedesor)
 
 ## 2. System Architecture & Pipeline Design
 
@@ -70,7 +70,7 @@ jupyter notebook notebooks/development_cycle.ipynb
 
 The standalone interactive Plotly dashboard is generated locally as an offline HTML artifact:
 
-- File Location: `reports/interactive_dashboard.html` (viewable directly in any standard web browser wit
+- File Location: `reports/interactive_dashboard.html` (viewable directly in any standard web browser wit)
 
 ![Dashboard screenshot](reports/figures/ALL.png)
 ![Dashboard screenshot](reports/figures/ASY.png)

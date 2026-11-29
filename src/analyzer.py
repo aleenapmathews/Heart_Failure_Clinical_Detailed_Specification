@@ -85,10 +85,7 @@ class CardioRiskProfiler:
         beta = np.linalg.lstsq(X, y, rcond=None)[0]
         prediction_error = ((y - X @ beta) ** 2).sum()
         total_sum_of_squares = ((y - y.mean()) ** 2).sum()
-        if total_sum_of_squares != 0:
-            r2 = 1 - prediction_error / total_sum_of_squares
-        else:
-            r2 = float('nan')
+        r2 = 1 - prediction_error / total_sum_of_squares if total_sum_of_squares else float('nan')
         weights = beta[1:]
         feature_std = X[:, 1:].std(axis=0 )
         disease_std = y.std()
@@ -120,7 +117,7 @@ class CardioRiskProfiler:
             values='HeartDisease', aggfunc='mean' , 
              margins=True, observed=False )
     
-    def top_five_profiles(self):
+    def top_five_risk_profiles(self):
         wide_format = self.df[['RestingBP', 'cholesterol_imputed', 'MaxHR', 'Oldpeak']]
         long_format = wide_format.melt(var_name ='Biomarker', value_name ='value')
         long_format['severity'] = 0.0

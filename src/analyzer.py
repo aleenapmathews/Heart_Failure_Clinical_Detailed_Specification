@@ -1,10 +1,14 @@
 import numpy as np
 import pandas as pd
+
 REQUIRED_COLUMNS = {'Age','Sex','ChestPainType','RestingBP', 'Cholesterol',
     'FastingBS', 'RestingECG', 'MaxHR','ExerciseAngina', 'Oldpeak', 
     'ST_Slope', 'HeartDisease'}
+
 class CardioRiskProfiler:
+
     BIOMARKERS = ('Oldpeak', 'MaxHR', 'Age')
+    
     def __init__(self):
         self.df = None
 
@@ -25,8 +29,8 @@ class CardioRiskProfiler:
         if biomarker  not in self.BIOMARKERS:
             raise ValueError(f'unknown biomarker {biomarker!r}; choose from {self.BIOMARKERS}')
         
-        sick = self.df.loc[self.df['HeartDisease'] == 1, biomarker].to_numpy(dtype = float)
-        well = self.df.loc[self.df['HeartDisease'] == 0, biomarker].to_numpy(dtype = float)
+        sick = self.df.loc[self.df['HeartDisease'] == 1, biomarker].to_numpy()
+        well = self.df.loc[self.df['HeartDisease'] == 0, biomarker].to_numpy()
         return sick, well
     
     def compute_cohens_d(self, biomarker):
@@ -140,3 +144,47 @@ class CardioRiskProfiler:
             result.append(top_five)
 
         return pd.concat(result)
+
+    def score_risk(self):
+        oldpeak = self.df['Oldpeak'] > 2
+        low_maxhr = self.df['MaxHR'] < 120
+        older_age = self.df['Age'] >= 60
+
+        self.df['Risk_Score'] = ( oldpeak.astype(int) + low_maxhr.astype(int) + 
+                                 older_age.astype(int))
+
+        risk_levels = []
+
+        for score in self.df['Risk_Score']:
+            if score <= 1:
+                risk_levels.append('Low')
+            elif score == 2:
+                risk_levels.append('Moderate')
+            else:
+                risk_levels.append('High')
+
+        self.df['Risk_Level'] = risk_levels
+
+        return self
+
+# number of patients in each risk groups
+    def summary_report(self):
+        total = len(self.df)
+        high = 0
+        moderate = 0
+        low = 0
+
+        for level in self.df['Risk_Level']:
+            if level == 'High':
+                high = high + 1
+            elif level == 'Moderate':
+                moderate = moderate + 1
+            else:
+                low = low + 1
+
+        report = ( f"Total patients: {total}\n High risk: {high}\n"
+            f"Moderate risk: {moderate}\n"
+            f"Low risk: {low}"
+        )
+
+        return report

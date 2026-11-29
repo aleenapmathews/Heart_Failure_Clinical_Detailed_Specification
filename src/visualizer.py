@@ -45,29 +45,42 @@ def plot_correlation_and_slope(df,path):
     plt.close(fig)
 def plot_distribution_regimes(df,path):
     fig,ax = plt.subplots(figsize=(7,5))
-    sns.violinplot(data=df,x='risk_percentile_tier',y='Oldpeak',
+    sns.violinplot(data=df,x='Risk_Level',y='Oldpeak',
     order=['Low','Medium','High'],cut=0,ax=ax)
     sns.despine(ax=ax)
-    ax.set_title('Oldpeak distribution by risk tier')
+    ax.set_title('Oldpeak distribution by risk level')
+    ax.set_xlabel('Risk level')
+    ax.set_ylabel('Oldpeak(ST depression)')
     fig.tight_layout()
     fig.savefig(path,dpi=150)
     plt.close(fig)
 def _hover(sub):
-    return[f'Age {r.Age},{r.Sex}<br>Chest pain: {r.ChestPainType},<br>'
-           f'MaxHR {r.MaxHR},Oldpeak {r.Oldpeak}<br>'
-           f'Risk percentile {r.risk_percentile:.0f}<br>Disease: {r.HeartDisease}'
+    return[f'Age {r.Age},Sex:{r.Sex}<br>'
+           f'Chest pain: {r.ChestPainType}<br>'
+           f'MaxHR :{r.MaxHR},Oldpeak: {r.Oldpeak}<br>'
+           f'Risk Score: {r.Risk_Score}<br>'
+           f'Risk Level:{r.Risk_Level}<br>'
+           f'Disease: {r.HeartDisease}'
            for r in sub.itertuples()
     ]
 def write_dashboard(df,path):
     def subset(cpt,cut):
         return df[
-            (df['ChestPainType'] == cpt) & (df['risk_percentile']>=cut)
+            (df['ChestPainType'] == cpt) & (df['Risk_Score']>=cut)
         ]
     fig=go.Figure()
     for cpt in CPT_ORDER:
         s=subset(cpt,0)
         fig.add_trace(go.Scatter(x=s['MaxHR'].tolist(), y=s['Oldpeak'].tolist(),
-                                    mode='markers',name=cpt,text=_hover(s),
+                                    mode='markers',name=cpt,
+                                    text=[
+                                        f'Age {r.Age},{r.Sex}<br>'
+                                    f'Chest Pain:{r.ChestPainType}<br>'
+                                    f'MaxHR:{r.MaxHR},Oldpeak:{r.Oldpeak}<br>'
+                                    f'Risk score:{r.Risk_Score}<br>'
+                                    f'Risk Level:{r.Risk_Level}<br>'
+                                    f'Disease:{r.HeartDisease}'
+                                    for r in s.itertuples()],
                                      hoverinfo = 'text',marker=dict(size=12)
             )
         )
@@ -83,7 +96,7 @@ def write_dashboard(df,path):
                             )
             )
     steps= []
-    for cut in(0,25,50,75):
+    for cut in(0,1,2,3):
         subs = [subset(c,cut) for c in CPT_ORDER]
         steps.append(dict(label=f'{cut}+',method = 'restyle',args=[{
                         'x':[s['MaxHR'].tolist() for s in subs],

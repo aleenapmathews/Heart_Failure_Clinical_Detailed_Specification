@@ -82,6 +82,6 @@ The standalone interactive Plotly dashboard is generated locally as an offline H
 
 | Contributor Name | GitHub Handle     | Assigned Module / Tasks                                                                        | Verified Commit Hash Range                                       | Merged Pull Requests     |
 | :--------------- | :---------------- | :--------------------------------------------------------------------------------------------- | :--------------------------------------------------------------- | :----------------------- |
-| Aleena P Mathews | `@aleenapmathews` | Ingestion and pipeline (`src/ingestion.py`, `run_pipeline.py`, `README.md`), Q1-Q2, repo setup | `3569f55`, `b3f8d4a`, `6993c08`, `98e3e85`, `b32ac16`            | #1, #2, #5, #7, #13      |
-| Arya Ranjith     | `@Arya Ranjith`   | Analyzer (`src/analyzer.py`, `notebooks/development_cycle.ipynb`), Q3-Q9                       | `54829e4`, `8d75475`, `d58f528`, `7ead056`, `68c85d9`, `3319f73` | #4, #6, #8, #9, #11, #12 |
+| Aleena P Mathews | `@aleenapmathews` | Ingestion and pipeline (`src/ingestion.py`, `run_pipeline.py`, `README.md`), Q1-Q3, repo setup | `3569f55`, `b3f8d4a`, `6993c08`, `98e3e85`, `b32ac16`            | #1, #2, #5, #7, #13      |
+| Arya Ranjith     | `@Arya Ranjith`   | Analyzer (`src/analyzer.py`, `notebooks/development_cycle.ipynb`), Q4-Q9                       | `54829e4`, `8d75475`, `d58f528`, `7ead056`, `68c85d9`, `3319f73` | #4, #6, #8, #9, #11, #12 |
 | Kedar L          | `@kedarl-boii`    | Visualizer (`src/visualizer.py`), Q10-Q12                                                      | `377ccf7`, `c4f05aa`, `d8ab616`, `cddca8d`, `a250ddd`, `09a1226` | #3, #10                  |

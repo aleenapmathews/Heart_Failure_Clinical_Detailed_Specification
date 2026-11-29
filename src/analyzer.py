@@ -1,12 +1,19 @@
 import numpy as np
 import pandas as pd
+REQUIRED_COLUMNS = {'Age','Sex','ChestPainType','RestingBP', 'Cholesterol',
+    'FastingBS', 'RestingECG', 'MaxHR','ExerciseAngina', 'Oldpeak', 
+    'ST_Slope', 'HeartDisease'}
 class CardioRiskProfiler:
     BIOMARKERS = ('Oldpeak', 'MaxHR', 'Age')
     def __init__(self):
         self.df = None
 
     def load_from_csv(self, path):
-        df = pd.read_csv(path)
+        try:
+            df = pd.read_csv(path)
+        except FileNotFoundError:
+             raise FileNotFoundError(f'data file not found: {path}' )
+        
         median = df[df['Cholesterol'] > 0]['Cholesterol'].median()
         df['chol_was_zero'] = df['Cholesterol'] == 0
         df['cholesterol_imputed'] = df['Cholesterol'].where(df['Cholesterol'] > 0, median)
@@ -15,8 +22,11 @@ class CardioRiskProfiler:
 
     
     def get_groups(self, biomarker):
-        sick = self.df.loc[self.df['HeartDisease'] == 1, biomarker].to_numpy()
-        well = self.df.loc[self.df['HeartDisease'] == 0, biomarker].to_numpy()
+        if biomarker  not in self.BIOMARKERS:
+            raise ValueError(f'unknown biomarker {biomarker!r}; choose from {self.BIOMARKERS}')
+        
+        sick = self.df.loc[self.df['HeartDisease'] == 1, biomarker].to_numpy(dtype = float)
+        well = self.df.loc[self.df['HeartDisease'] == 0, biomarker].to_numpy(dtype = float)
         return sick, well
     
     def compute_cohens_d(self, biomarker):
@@ -27,7 +37,9 @@ class CardioRiskProfiler:
         variance_well = np.var(well, ddof=1)
         n1 = len(sick)
         n2 = len(well)
-        pooled_std = np.sqrt(((n1 - 1) * variance_sick + (n2 - 1) * variance_well)/ (n1 + n2 - 2))
+        if n1 < 2 or n2 < 2:
+             raise ValueError ("Each need atleast 2 patients")
+        pooled_std = np.sqrt( ((n1 - 1) * variance_sick + (n2 - 1) * variance_well)/ (n1 + n2 - 2))
         d = (mean_sick - mean_well) / pooled_std
         return d
     
@@ -74,39 +86,57 @@ class CardioRiskProfiler:
         prediction_error = ((y - X @ beta) ** 2).sum()
         total_sum_of_squares = ((y - y.mean()) ** 2).sum()
         r2 = 1 - prediction_error / total_sum_of_squares if total_sum_of_squares else float('nan')
-        std_w = beta[1:] * X[:, 1:].std(axis=0) / y.std()
+        weights = beta[1:]
+        feature_std = X[:, 1:].std(axis=0 )
+        disease_std = y.std()
+        std_w = weights * feature_std / disease_std
         return beta, r2, dict(zip(['Oldpeak', 'MaxHR', 'Age'], std_w))
     
     def chest_pain_audit(self):
         d = self.df
         pain_type_counts = d.groupby('ChestPainType').agg(patients=('HeartDisease', 'size'),
             disease_rate=('HeartDisease', 'mean'),zero_chol=('chol_was_zero', 'sum') )
+        
         counts = d['ChestPainType'].value_counts()
-        raw_c_corr = d['Cholesterol'].corr(d['HeartDisease'])
-        imputed_c_corr = d['cholesterol_imputed'].corr(d['HeartDisease'])
+        raw_cholesterol = d['Cholesterol']
+        imputed_cholesterol = d['cholesterol_imputed']
+        heart_disease = d['HeartDisease']
+
+        raw_c_corr = raw_cholesterol.corr(heart_disease)
+        imputed_c_corr = imputed_cholesterol.corr(heart_disease)
         return pain_type_counts, counts, raw_c_corr, imputed_c_corr
 
     def prevalence_pivot(self):
         d = self.df.assign(
-            age_range=pd.cut(self.df['Age'],[40, 50, 60, np.inf],right=False,
-            labels=['40-50', '50-60', '60+']),
-            hr_range = pd.cut(self.df['MaxHR'],[0, 120, 150, np.inf],right=False,
-            labels=['Low', 'Normal', 'High']))
-
+            age_range = pd.cut(self.df['Age'], [40, 50, 60, np.inf], right=False,
+            labels = ['40-50', '50-60', '60+']),
+            hr_range = pd.cut(self.df['MaxHR'],[0, 120, 150, np.inf], right=False,
+            labels = ['Low', 'Normal', 'High']))
+        
         return d.pivot_table( index='age_range', columns='hr_range',
-            values='HeartDisease',aggfunc='mean' , 
+            values='HeartDisease', aggfunc='mean' , 
              margins=True, observed=False )
     
-    def top_risk_profiles(self):
+    def top_five_risk_profiles(self):
         wide_format = self.df[['RestingBP', 'cholesterol_imputed', 'MaxHR', 'Oldpeak']]
         long_format = wide_format.melt(var_name ='Biomarker', value_name ='value')
         long_format['severity'] = 0.0
+
         for biomarker in long_format['Biomarker'].unique():
             biomarkervalues = long_format.loc[long_format['Biomarker'] == biomarker, 'value']
-            severity = (biomarkervalues - biomarkervalues.mean()) / biomarkervalues.std(ddof=0)
+            mean_value = biomarkervalues.mean()
+            std_value = biomarkervalues.std(ddof=0)
+            severity = (biomarkervalues - mean_value) / std_value
             if biomarker == 'MaxHR':
                 severity = -severity
-            rows = long_format['Biomarker'] == biomarker
-            long_format.loc[rows, 'severity'] = severity
-        top_risk_index = long_format.groupby('Biomarker')['severity'].nlargest(5)
-        return long_format.loc[top_risk_index.index.get_level_values(1)]
+
+            long_format.loc[biomarkervalues.index, 'severity'] = severity
+            
+        result = []
+
+        for biomarker in long_format['Biomarker'].unique():
+            data = long_format[long_format['Biomarker'] == biomarker]
+            top_five = data.nlargest(5, 'severity')
+            result.append(top_five)
+
+        return pd.concat(result)

@@ -18,9 +18,7 @@ class CardioRiskProfiler:
         except FileNotFoundError:
              raise FileNotFoundError(f'data file not found: {path}' )
         
-        missing_columns = REQUIRED_COLUMNS - set(df.columns)
-        if missing_columns:
-            raise ValueError(f'Missing required columns: {missing_columns}')
+        
         
         median = df[df['Cholesterol'] > 0]['Cholesterol'].median()
         df['chol_was_zero'] = df['Cholesterol'] == 0
@@ -173,6 +171,7 @@ class CardioRiskProfiler:
 
 # number of patients in each risk groups
     def summary_report(self):
+        self.score_risk() 
         total = len(self.df)
         high = 0
         moderate = 0

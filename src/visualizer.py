@@ -113,7 +113,7 @@ def write_dashboard(df,path):
                     ],
                     sliders=[dict(active=0,steps=steps,pad=dict(t=50),
                                   currentvalue=dict(prefix='Minimum risk percentile:'))])
-    fig.write_html(path,include_plotlyjs=True)
+    fig.write_html(path,include_plotlyjs=False)
                 
 
 

@@ -72,7 +72,6 @@ The standalone interactive Plotly dashboard is generated locally as an offline H
 
 - File Location: `reports/interactive_dashboard.html` (viewable directly in any standard web browser wit)
 
-
 ## 7. Contributor Git Commit & Pull Request Log Table
 
 | Contributor Name | GitHub Handle     | Assigned Module / Tasks                                                                        | Verified Commit Hash Range                                       | Merged Pull Requests     |
